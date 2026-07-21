@@ -1,14 +1,13 @@
 from fastapi import FastAPI, HTTPException
 from pydantic import BaseModel
 import pandas as pd
-import os
-import glob
 import pickle
+import os
 
 app = FastAPI(
     title="Weather Prediction API",
     description="An API that predicts temperature based on wind patterns using a trained model.",
-    version="1.0.0"A
+    version="1.0.0"
 )
 
 class WeatherInput(BaseModel):
@@ -20,27 +19,14 @@ model = None
 @app.on_event("startup")
 def load_model():
     global model
+    model_path = "model_dir/weather_model.pkl"
     try:
-        # 1. Search for any standard pickle file or mlflow model artifact in the workspace
-        # This scans the entire mlruns folder automatically for a model.pkl file
-        model_paths = glob.glob("mlruns/**/model.pkl", recursive=True)
-        
-        if not model_paths:
-            # Fallback search for any jobby/pkl files anywhere in the project
-            model_paths = glob.glob("**/*.pkl", recursive=True)
-
-        if model_paths:
-            # Pick the most recently modified model file
-            latest_model_path = max(model_paths, key=os.path.getmtime)
-            print(f"Loading model from local path: {latest_model_path}")
-            
-            with open(latest_model_path, "rb") as f:
+        if os.path.exists(model_path):
+            with open(model_path, "rb") as f:
                 model = pickle.load(f)
-                
-            print("Model loaded successfully!")
+            print("Direct model loaded successfully!")
         else:
-            print("Warning: No model .pkl files found via glob search. Please run model_training.py.")
-            
+            print("Warning: Model pickle file not found. Please run model_training.py.")
     except Exception as e:
         print(f"Error loading model: {e}")
 
